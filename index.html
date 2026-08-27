@@ -219,21 +219,52 @@ function VehicleSwitcher({
   vehicles,
   activeId,
   onSelect,
-  onAdd
+  onAdd,
+  onDelete
 }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
+  const [currentKm, setCurrentKm] = useState("");
+  const [lastServiceKm, setLastServiceKm] = useState("");
+  const [interval, setIntervalVal] = useState(String(DEFAULT_INTERVAL));
+  const resetForm = () => {
+    setName("");
+    setCurrentKm("");
+    setLastServiceKm("");
+    setIntervalVal(String(DEFAULT_INTERVAL));
+    setAdding(false);
+  };
   const submit = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setAdding(false);
+      resetForm();
       return;
     }
-    onAdd(trimmed);
-    setName("");
-    setAdding(false);
+    onAdd({
+      name: trimmed,
+      currentKm: currentKm ? parseFloat(currentKm) : null,
+      lastServiceOdometer: lastServiceKm ? parseFloat(lastServiceKm) : currentKm ? parseFloat(currentKm) : 0,
+      serviceIntervalKm: interval ? parseInt(interval, 10) : DEFAULT_INTERVAL
+    });
+    resetForm();
+  };
+  const handleDelete = (v, e) => {
+    e.stopPropagation();
+    if (vehicles.length <= 1) {
+      alert("חייב להישאר לפחות רכב אחד.");
+      return;
+    }
+    if (!confirm(`למחוק את "${v.name}"?`)) return;
+    const wipeEntries = confirm(`למחוק גם את כל התדלוקים ששויכו ל"${v.name}"?\n\nאישור = מחק גם אותם לצמיתות\nביטול = השאר אותם שמורים (רק הסר את הרכב מהרשימה)`);
+    onDelete(v.id, wipeEntries);
   };
   return /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      gap: 10
+    }
+  }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 8,
@@ -248,7 +279,7 @@ function VehicleSwitcher({
       display: "flex",
       alignItems: "center",
       gap: 6,
-      padding: "6px 12px",
+      padding: "6px 8px 6px 12px",
       borderRadius: 999,
       fontSize: 12,
       fontWeight: 600,
@@ -261,44 +292,18 @@ function VehicleSwitcher({
     name: "car",
     size: 13,
     className: ""
-  }), v.name)), adding ? /*#__PURE__*/React.createElement("div", {
+  }), v.name, /*#__PURE__*/React.createElement("span", {
+    onClick: e => handleDelete(v, e),
     style: {
       display: "flex",
-      gap: 4,
-      flexShrink: 0
+      alignItems: "center",
+      justifyContent: "center",
+      width: 16,
+      height: 16,
+      borderRadius: 999,
+      color: "#52525b"
     }
-  }, /*#__PURE__*/React.createElement("input", {
-    autoFocus: true,
-    value: name,
-    onChange: e => setName(e.target.value),
-    onKeyDown: e => {
-      if (e.key === "Enter") submit();
-      if (e.key === "Escape") setAdding(false);
-    },
-    placeholder: "\u05E9\u05DD \u05D4\u05E8\u05DB\u05D1",
-    style: {
-      width: 100,
-      background: "#09090b",
-      border: "1px solid #3f3f46",
-      borderRadius: 8,
-      padding: "5px 8px",
-      fontSize: 12,
-      color: "#f4f4f5",
-      outline: "none"
-    }
-  }), /*#__PURE__*/React.createElement("button", {
-    onClick: submit,
-    style: {
-      background: "#f59e0b",
-      color: "#09090b",
-      border: "none",
-      borderRadius: 8,
-      padding: "0 10px",
-      fontSize: 12,
-      fontWeight: 700,
-      cursor: "pointer"
-    }
-  }, "\u2713")) : /*#__PURE__*/React.createElement("button", {
+  }, "\u2715"))), !adding && /*#__PURE__*/React.createElement("button", {
     onClick: () => setAdding(true),
     style: {
       flexShrink: 0,
@@ -318,8 +323,104 @@ function VehicleSwitcher({
     name: "plus",
     size: 12,
     className: ""
-  }), " \u05E8\u05DB\u05D1"));
+  }), " \u05E8\u05DB\u05D1")), adding && /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: "#18181b",
+      border: "1px solid #27272a",
+      borderRadius: 14,
+      padding: 14,
+      display: "flex",
+      flexDirection: "column",
+      gap: 8
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#e4e4e7",
+      margin: 0
+    }
+  }, "\u05E8\u05DB\u05D1 \u05D7\u05D3\u05E9"), /*#__PURE__*/React.createElement("input", {
+    autoFocus: true,
+    value: name,
+    onChange: e => setName(e.target.value),
+    placeholder: "\u05E9\u05DD \u05D4\u05E8\u05DB\u05D1 (\u05DC\u05DE\u05E9\u05DC: \u05D9\u05D5\u05E0\u05D3\u05D0\u05D9 i20)",
+    style: miniInputStyle
+  }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: miniLabelStyle
+  }, "\u05E7\u05D9\u05DC\u05D5\u05DE\u05D8\u05E8\u05D0\u05D6' \u05E0\u05D5\u05DB\u05D7\u05D9 (\u05E8\u05E9\u05D5\u05EA)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    inputMode: "decimal",
+    value: currentKm,
+    onChange: e => setCurrentKm(e.target.value),
+    placeholder: "\u05DC\u05D3\u05D5\u05D2\u05DE\u05D4: 45000",
+    style: miniInputStyle
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: miniLabelStyle
+  }, "\u05E7\"\u05DE \u05D1\u05D8\u05D9\u05E4\u05D5\u05DC \u05D4\u05D0\u05D7\u05E8\u05D5\u05DF (\u05E8\u05E9\u05D5\u05EA, \u05D0\u05DD \u05E9\u05D5\u05E0\u05D4 \u05DE\u05D4\u05E0\u05D5\u05DB\u05D7\u05D9)"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    inputMode: "decimal",
+    value: lastServiceKm,
+    onChange: e => setLastServiceKm(e.target.value),
+    placeholder: "\u05DC\u05D3\u05D5\u05D2\u05DE\u05D4: 40000",
+    style: miniInputStyle
+  })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+    style: miniLabelStyle
+  }, "\u05DB\u05DC \u05DB\u05DE\u05D4 \u05E7\"\u05DE \u05D8\u05D9\u05E4\u05D5\u05DC"), /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    inputMode: "decimal",
+    value: interval,
+    onChange: e => setIntervalVal(e.target.value),
+    style: miniInputStyle
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginTop: 4
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: submit,
+    style: {
+      flex: 1,
+      background: "#f59e0b",
+      color: "#09090b",
+      border: "none",
+      borderRadius: 10,
+      padding: "8px 0",
+      fontSize: 12,
+      fontWeight: 700,
+      cursor: "pointer"
+    }
+  }, "\u05E9\u05DE\u05D5\u05E8 \u05E8\u05DB\u05D1"), /*#__PURE__*/React.createElement("button", {
+    onClick: resetForm,
+    style: {
+      flex: 1,
+      background: "none",
+      color: "#a1a1aa",
+      border: "1px solid #27272a",
+      borderRadius: 10,
+      padding: "8px 0",
+      fontSize: 12,
+      cursor: "pointer"
+    }
+  }, "\u05D1\u05D9\u05D8\u05D5\u05DC"))));
 }
+const miniInputStyle = {
+  width: "100%",
+  background: "#09090b",
+  border: "1px solid #3f3f46",
+  borderRadius: 8,
+  padding: "7px 10px",
+  fontSize: 12,
+  color: "#f4f4f5",
+  outline: "none"
+};
+const miniLabelStyle = {
+  display: "block",
+  fontSize: 10,
+  color: "#71717a",
+  marginBottom: 3
+};
 function MaintenanceCard({
   vehicle,
   lastOdometer,
@@ -699,18 +800,38 @@ function FuelTracker() {
     setVehicles(next);
     saveVehicles(next);
   };
-  const addVehicle = name => {
+  const addVehicle = ({
+    name,
+    currentKm,
+    lastServiceOdometer,
+    serviceIntervalKm
+  }) => {
     const id = `v${Date.now()}`;
     const next = [...vehicles, {
       id,
       name,
-      serviceIntervalKm: DEFAULT_INTERVAL,
-      lastServiceOdometer: 0
+      serviceIntervalKm: serviceIntervalKm || DEFAULT_INTERVAL,
+      lastServiceOdometer: lastServiceOdometer || 0,
+      initialOdometerHint: currentKm || null
     }];
     setVehicles(next);
     saveVehicles(next);
     setActiveVehicleId(id);
     localStorage.setItem(ACTIVE_VEHICLE_KEY, id);
+  };
+  const deleteVehicle = (id, wipeEntries) => {
+    const next = vehicles.filter(v => v.id !== id);
+    setVehicles(next);
+    saveVehicles(next);
+    if (wipeEntries) {
+      const remainingEntries = allEntries.filter(e => e.vehicleId !== id);
+      persistEntries(remainingEntries);
+    }
+    if (activeVehicleId === id) {
+      const fallback = next[0].id;
+      setActiveVehicleId(fallback);
+      localStorage.setItem(ACTIVE_VEHICLE_KEY, fallback);
+    }
   };
   const selectVehicle = id => {
     setActiveVehicleId(id);
@@ -852,7 +973,8 @@ function FuelTracker() {
     vehicles: vehicles,
     activeId: activeVehicleId,
     onSelect: selectVehicle,
-    onAdd: addVehicle
+    onAdd: addVehicle,
+    onDelete: deleteVehicle
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       background: "#000",
@@ -957,7 +1079,7 @@ function FuelTracker() {
     }
   }, `₪${costPerKm.toFixed(2)} / ק"מ`))), activeVehicle && /*#__PURE__*/React.createElement(MaintenanceCard, {
     vehicle: activeVehicle,
-    lastOdometer: lastOdometer,
+    lastOdometer: lastOdometer !== null ? lastOdometer : activeVehicle.initialOdometerHint || null,
     onUpdateVehicle: updateVehicle
   }), /*#__PURE__*/React.createElement("div", {
     style: {
