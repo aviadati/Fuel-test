@@ -28,6 +28,7 @@
 </style>
 </head>
 <body>
+<script>window.__APP_VERSION__ = "2026-08-27T13:25:57Z";</script>
 <div id="root"></div>
 
 <script>
@@ -1364,6 +1365,13 @@ ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.c
 
 </script>
 <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+</script>
+<script>
   (function () {
     function showUpdateBanner(onRefresh) {
       if (document.getElementById("update-banner")) return;
@@ -1382,39 +1390,36 @@ ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.c
       document.getElementById("update-banner-btn").addEventListener("click", onRefresh);
     }
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").then((reg) => {
-          // Case 1: an update is already waiting from a previous visit.
-          if (reg.waiting) {
-            showUpdateBanner(() => {
-              reg.waiting.postMessage({ type: "SKIP_WAITING" });
-            });
-          }
-          // Case 2: a new update is found while the app is open.
-          reg.addEventListener("updatefound", () => {
-            const newWorker = reg.installing;
-            if (!newWorker) return;
-            newWorker.addEventListener("statechange", () => {
-              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                showUpdateBanner(() => {
-                  newWorker.postMessage({ type: "SKIP_WAITING" });
-                });
-              }
-            });
-          });
-        }).catch(() => {});
+    const CURRENT_VERSION = window.__APP_VERSION__ || "";
+    let checking = false;
 
-        // Once the new worker takes control, reload to load the fresh app.
-        let refreshing = false;
-        navigator.serviceWorker.addEventListener("controllerchange", () => {
-          if (refreshing) return;
-          refreshing = true;
-          window.location.reload();
-        });
-      });
+    async function checkForUpdate() {
+      if (checking || document.getElementById("update-banner")) return;
+      checking = true;
+      try {
+        const res = await fetch("./index.html", { cache: "no-store" });
+        const text = await res.text();
+        const match = text.match(/__APP_VERSION__\s*=\s*"([^"]+)"/);
+        const remoteVersion = match ? match[1] : null;
+        if (remoteVersion && CURRENT_VERSION && remoteVersion !== CURRENT_VERSION) {
+          showUpdateBanner(() => window.location.reload());
+        }
+      } catch (e) {
+        // offline or network error — ignore, try again later
+      } finally {
+        checking = false;
+      }
     }
+
+    window.addEventListener("load", () => {
+      checkForUpdate();
+      setInterval(checkForUpdate, 60000); // re-check every minute while open
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkForUpdate();
+    });
   })();
 </script>
+
 </body>
 </html>
