@@ -1,12 +1,10 @@
-const CACHE_NAME = "fuel-tracker-v3";
+const CACHE_NAME = "fuel-tracker-v4";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
   );
-  // NOTE: no self.skipWaiting() here on purpose — we want the new worker to
-  // wait until the user confirms via the "new version" banner.
 });
 
 self.addEventListener("message", (event) => {
@@ -27,13 +25,18 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
-  const isNavigation =
+  const url = new URL(event.request.url);
+  const isHtmlLike =
     event.request.mode === "navigate" ||
-    (event.request.headers.get("accept") || "").includes("text/html");
+    (event.request.headers.get("accept") || "").includes("text/html") ||
+    url.pathname.endsWith("/index.html") ||
+    url.pathname.endsWith("/");
 
-  if (isNavigation) {
+  if (isHtmlLike) {
+    // Network-first: always try to get the freshest index.html, including
+    // for the in-app "check for updates" fetch — not just full page loads.
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: "no-store" })
         .then((res) => {
           const resClone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone));
