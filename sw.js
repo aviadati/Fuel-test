@@ -1,11 +1,18 @@
-const CACHE_NAME = "fuel-tracker-v2";
+const CACHE_NAME = "fuel-tracker-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
   );
-  self.skipWaiting();
+  // NOTE: no self.skipWaiting() here on purpose — we want the new worker to
+  // wait until the user confirms via the "new version" banner.
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -20,7 +27,6 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
-  // Network-first for navigation/HTML requests, so updates show up immediately.
   const isNavigation =
     event.request.mode === "navigate" ||
     (event.request.headers.get("accept") || "").includes("text/html");
@@ -38,7 +44,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static assets (icons, manifest).
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
