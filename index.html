@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<script>window.__APP_VERSION__ = "2026-08-27T13:42:24Z";</script>
+<script>window.__APP_VERSION__ = "2026-08-27T13:49:04Z";</script>
 <div id="root"></div>
 
 <script>
@@ -42,6 +42,7 @@ const ENTRIES_KEY = "fuel-entries-v1";
 const VEHICLES_KEY = "fuel-vehicles-v1";
 const ACTIVE_VEHICLE_KEY = "fuel-active-vehicle-v1";
 const DEFAULT_INTERVAL = 10000;
+const APP_SEMVER = "1.5.0";
 function monthKey(dateStr) {
   const d = new Date(dateStr);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -736,6 +737,19 @@ function MonthlyTrendChart({
 }
 function FuelTracker() {
   const initial = useMemo(() => migrate(), []);
+  const buildDateLabel = useMemo(() => {
+    try {
+      const raw = typeof window !== "undefined" ? window.__APP_VERSION__ : null;
+      if (!raw) return "";
+      return new Date(raw).toLocaleDateString("he-IL", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+      });
+    } catch (e) {
+      return "";
+    }
+  }, []);
   const [allEntries, setAllEntries] = useState(initial.entries);
   const [vehicles, setVehicles] = useState(initial.vehicles);
   const [activeVehicleId, setActiveVehicleId] = useState(initial.activeId);
@@ -1319,7 +1333,15 @@ function FuelTracker() {
       textAlign: "center",
       margin: 0
     }
-  }, "\u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05E8\u05E7 \u05E2\u05DC \u05D4\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D4\u05D6\u05D4. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D2\u05D1\u05D5\u05EA \u05D5\u05DC\u05E9\u05D7\u05D6\u05E8 \u05D1\u05D9\u05DF \u05DE\u05DB\u05E9\u05D9\u05E8\u05D9\u05DD \u05D3\u05E8\u05DA \u05D4\u05DB\u05E4\u05EA\u05D5\u05E8\u05D9\u05DD \u05DC\u05DE\u05E2\u05DC\u05D4.")));
+  }, "\u05D4\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05E0\u05E9\u05DE\u05E8\u05D9\u05DD \u05E8\u05E7 \u05E2\u05DC \u05D4\u05DE\u05DB\u05E9\u05D9\u05E8 \u05D4\u05D6\u05D4. \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D2\u05D1\u05D5\u05EA \u05D5\u05DC\u05E9\u05D7\u05D6\u05E8 \u05D1\u05D9\u05DF \u05DE\u05DB\u05E9\u05D9\u05E8\u05D9\u05DD \u05D3\u05E8\u05DA \u05D4\u05DB\u05E4\u05EA\u05D5\u05E8\u05D9\u05DD \u05DC\u05DE\u05E2\u05DC\u05D4."), /*#__PURE__*/React.createElement("p", {
+    style: {
+      fontSize: 10,
+      color: "#3f3f46",
+      textAlign: "center",
+      margin: 0,
+      fontFamily: "ui-monospace, monospace"
+    }
+  }, "\u05DE\u05D3 \u05D3\u05DC\u05E7 \xB7 \u05D2\u05E8\u05E1\u05D4 ", APP_SEMVER, buildDateLabel ? ` · עודכן ${buildDateLabel}` : "")));
 }
 const inputStyle = {
   width: "100%",
