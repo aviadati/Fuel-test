@@ -28,10 +28,11 @@
 </style>
 </head>
 <body>
-<script>window.__APP_VERSION__ = "2026-09-06T20:19:52Z";</script>
+<script>window.__APP_VERSION__ = "2026-09-07T07:42:34Z";</script>
 <div id="root"></div>
 
 <script>
+
 const {
   useState,
   useEffect,
@@ -42,7 +43,7 @@ const ENTRIES_KEY = "fuel-entries-v1";
 const VEHICLES_KEY = "fuel-vehicles-v1";
 const ACTIVE_VEHICLE_KEY = "fuel-active-vehicle-v1";
 const DEFAULT_INTERVAL = 10000;
-const APP_SEMVER = "1.6.0";
+const APP_SEMVER = "1.6.1";
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -2031,10 +2032,12 @@ function FuelTracker() {
     });
   };
   const toggleNearby = (key, tags) => {
-    setOpenNearby(prev => ({
-      ...prev,
-      [key]: !prev[key]
-    }));
+    setOpenNearby(prev => {
+      if (prev[key]) {
+        return { ...prev, [key]: false };
+      }
+      return { puncture: false, garage: false, charging: false, gas: false, [key]: true };
+    });
     const current = nearbyData[key];
     if (!current) {
       loadNearbyCategory(key, tags);
@@ -2727,6 +2730,7 @@ const secondaryButtonStyle = {
   cursor: "pointer"
 };
 ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.createElement(FuelTracker, null));
+
 
 </script>
 <script>
