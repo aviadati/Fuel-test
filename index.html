@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<script>window.__APP_VERSION__ = "2026-09-07T07:42:34Z";</script>
+<script>window.__APP_VERSION__ = "2026-09-09T16:36:39Z";</script>
 <div id="root"></div>
 
 <script>
@@ -43,7 +43,7 @@ const ENTRIES_KEY = "fuel-entries-v1";
 const VEHICLES_KEY = "fuel-vehicles-v1";
 const ACTIVE_VEHICLE_KEY = "fuel-active-vehicle-v1";
 const DEFAULT_INTERVAL = 10000;
-const APP_SEMVER = "1.6.1";
+const APP_SEMVER = "1.7.0";
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -753,7 +753,110 @@ function Icon({
     cy: "10",
     r: "3"
   }));
+  if (name === "externalLink") return /*#__PURE__*/React.createElement("svg", common, /*#__PURE__*/React.createElement("path", {
+    d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+  }), /*#__PURE__*/React.createElement("polyline", {
+    points: "15 3 21 3 21 9"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: "10",
+    y1: "14",
+    x2: "21",
+    y2: "3"
+  }));
   return null;
+}
+// "Vehicle check by license plate" - free lookup via data.gov.il open dataset
+// (מאגר מספרי רישוי של כלי רכב פרטיים ומסחריים), plus an external link to the
+// Ministry of Transport's own free official valuation tool ("מחירון העם") for the
+// actual monetary value - no scraping/automation of that site, just a new-tab link,
+// since it is an interactive form and not a documented public API.
+const PLATE_DATA_GOV_RESOURCE_ID = "053cea08-09bc-40ec-8f7a-156f0677aff3";
+const PLATE_DATA_GOV_BASE = "https://data.gov.il/api/3/action/datastore_search";
+const CARLISTPRICE_URL = "https://carlistprice.mot.gov.il/";
+
+function normalizePlateInput(raw) {
+  return (raw || "").replace(/\D/g, "");
+}
+function isValidPlateLength(digits) {
+  return digits.length >= 5 && digits.length <= 8;
+}
+function buildDataGovUrl(digits) {
+  const params = new URLSearchParams({
+    resource_id: PLATE_DATA_GOV_RESOURCE_ID,
+    q: digits,
+    limit: "5"
+  });
+  return `${PLATE_DATA_GOV_BASE}?${params.toString()}`;
+}
+const PLATE_KNOWN_FIELD_LABELS = [["tozeret_nm", "יצרן"], ["kinuy_mishari", "כינוי מסחרי"], ["degem_nm", "דגם"], ["shnat_yitzur", "שנת יצור"], ["ramat_gimur", "רמת גימור"], ["tzeva_rechev", "צבע"], ["sug_delek_nm", "סוג דלק"], ["nefach_manoa", "נפח מנוע (סמ\"ק)"], ["baalut", "בעלות"], ["moed_aliya_lakvish", "עליה לכביש"], ["tokef_dt", "תוקף רישוי"], ["mishkal_kolel", "משקל כולל (ק\"ג)"]];
+const PLATE_SKIP_FIELDS = new Set(["_id", "mispar_rechev", "misgeret"]);
+function humanizeFieldName(name) {
+  return name.replace(/_/g, " ");
+}
+function isEmptyPlateValue(v) {
+  return v === null || v === undefined || v === "" || typeof v === "string" && v.trim() === "";
+}
+function extractDisplayFields(record) {
+  if (!record) return [];
+  const known = [];
+  let anyKnownFieldPresent = false;
+  for (const [key, label] of PLATE_KNOWN_FIELD_LABELS) {
+    if (Object.prototype.hasOwnProperty.call(record, key)) {
+      anyKnownFieldPresent = true;
+      if (!isEmptyPlateValue(record[key])) {
+        known.push({ label, value: String(record[key]).trim() });
+      }
+    }
+  }
+  if (anyKnownFieldPresent) return known;
+  const fallback = [];
+  for (const key of Object.keys(record)) {
+    if (PLATE_SKIP_FIELDS.has(key)) continue;
+    if (isEmptyPlateValue(record[key])) continue;
+    fallback.push({ label: humanizeFieldName(key), value: String(record[key]).trim() });
+  }
+  return fallback;
+}
+function plateErrorText(code) {
+  if (code === "INVALID_LENGTH") return "מספר רישוי לא תקין. יש להזין 5-8 ספרות.";
+  return "משהו השתבש בבדיקה. נסה שוב.";
+}
+function VehiclePlateCheckSection({ plateInput, onPlateInputChange, lookup, onCheck }) {
+  return /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", flexDirection: "column", gap: 12 }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", alignItems: "center", gap: 8 }
+  }, /*#__PURE__*/React.createElement(Icon, { name: "car", size: 16, className: "" }), /*#__PURE__*/React.createElement("h2", {
+    style: { fontSize: 14, fontWeight: 600, margin: 0, color: "#e4e4e7" }
+  }, "בדיקת רכב לפי מספר רישוי")), /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", gap: 8 }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "text",
+    inputMode: "numeric",
+    value: plateInput,
+    onChange: e => onPlateInputChange(e.target.value),
+    placeholder: "מספר רישוי",
+    style: { ...inputStyle, width: "auto", flex: 1 }
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: onCheck,
+    style: { ...buttonStyle, width: "auto", padding: "10px 20px" }
+  }, "בדוק")), lookup && lookup.status === "loading" && /*#__PURE__*/React.createElement("p", {
+    style: { fontSize: 12, color: "#71717a", margin: 0 }
+  }, "בודק..."), lookup && lookup.status === "error" && /*#__PURE__*/React.createElement("p", {
+    style: { fontSize: 12, color: "#fb7185", margin: 0 }
+  }, plateErrorText(lookup.error)), lookup && lookup.status === "done" && lookup.fields.length === 0 && /*#__PURE__*/React.createElement("p", {
+    style: { fontSize: 12, color: "#71717a", margin: 0 }
+  }, "לא נמצא רכב עם מספר רישוי זה במאגר הפתוח של משרד התחבורה."), lookup && lookup.status === "done" && lookup.fields.length > 0 && /*#__PURE__*/React.createElement("div", {
+    style: { background: "#000", border: "1px solid #27272a", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", gap: 8 }
+  }, lookup.fields.map(f => /*#__PURE__*/React.createElement("div", {
+    key: f.label,
+    style: { display: "flex", justifyContent: "space-between", gap: 8 }
+  }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "#71717a" } }, f.label), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "#e4e4e7", fontWeight: 600 } }, f.value))), /*#__PURE__*/React.createElement("button", {
+    onClick: () => window.open(CARLISTPRICE_URL, "_blank"),
+    style: { ...secondaryButtonStyle, marginTop: 4 }
+  }, /*#__PURE__*/React.createElement(Icon, { name: "externalLink", size: 13, className: "" }), "בדיקת שווי מדויק במחירון העם (משרד התחבורה)")), /*#__PURE__*/React.createElement("p", {
+    style: { fontSize: 11, color: "#52525b", margin: 0 }
+  }, "הנתונים ממאגר המידע הפתוח של משרד התחבורה. לבדיקת שווי כספי מדויק (מבוסס עסקאות אמת, חינם) יש להשתמש בפרטים האלה במחירון העם של משרד התחבורה."));
 }
 function VehicleSwitcher({
   vehicles,
@@ -1754,6 +1857,8 @@ function FuelTracker() {
     gas: null
   });
   const [userCoords, setUserCoords] = useState(null);
+  const [plateInput, setPlateInput] = useState("");
+  const [plateLookup, setPlateLookup] = useState(null);
   const activeVehicle = vehicles.find(v => v.id === activeVehicleId) || vehicles[0];
   const isElectric = !!(activeVehicle && activeVehicle.vehicleType === "electric");
   const reminderInfo = useMemo(() => {
@@ -2042,6 +2147,47 @@ function FuelTracker() {
     if (!current) {
       loadNearbyCategory(key, tags);
     }
+  };
+  const checkPlate = () => {
+    const digits = normalizePlateInput(plateInput);
+    if (!isValidPlateLength(digits)) {
+      setPlateLookup({
+        status: "error",
+        fields: [],
+        error: "INVALID_LENGTH"
+      });
+      return;
+    }
+    setPlateLookup({
+      status: "loading",
+      fields: [],
+      error: null
+    });
+    fetch(buildDataGovUrl(digits)).then(resp => {
+      if (!resp.ok) throw new Error("HTTP_" + resp.status);
+      return resp.json();
+    }).then(data => {
+      const records = data && data.result && data.result.records || [];
+      if (records.length === 0) {
+        setPlateLookup({
+          status: "done",
+          fields: [],
+          error: null
+        });
+        return;
+      }
+      setPlateLookup({
+        status: "done",
+        fields: extractDisplayFields(records[0]),
+        error: null
+      });
+    }).catch(() => {
+      setPlateLookup({
+        status: "error",
+        fields: [],
+        error: "ERROR"
+      });
+    });
   };
   const handleImportClick = () => fileInputRef.current && fileInputRef.current.click();
   const handleOcrClick = () => ocrInputRef.current && ocrInputRef.current.click();
@@ -2526,6 +2672,11 @@ function FuelTracker() {
     nearbyData: nearbyData,
     onToggle: toggleNearby,
     onRetry: loadNearbyCategory
+  }), /*#__PURE__*/React.createElement(VehiclePlateCheckSection, {
+    plateInput: plateInput,
+    onPlateInputChange: setPlateInput,
+    lookup: plateLookup,
+    onCheck: checkPlate
   }), /*#__PURE__*/React.createElement(MonthlyTrendChart, {
     byMonth: byMonth,
     monthKeys: monthKeys
