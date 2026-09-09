@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<script>window.__APP_VERSION__ = "2026-09-09T16:36:39Z";</script>
+<script>window.__APP_VERSION__ = "2026-09-09T16:43:24Z";</script>
 <div id="root"></div>
 
 <script>
@@ -43,7 +43,7 @@ const ENTRIES_KEY = "fuel-entries-v1";
 const VEHICLES_KEY = "fuel-vehicles-v1";
 const ACTIVE_VEHICLE_KEY = "fuel-active-vehicle-v1";
 const DEFAULT_INTERVAL = 10000;
-const APP_SEMVER = "1.7.0";
+const APP_SEMVER = "1.7.1";
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -854,9 +854,9 @@ function VehiclePlateCheckSection({ plateInput, onPlateInputChange, lookup, onCh
   }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "#71717a" } }, f.label), /*#__PURE__*/React.createElement("span", { style: { fontSize: 12, color: "#e4e4e7", fontWeight: 600 } }, f.value))), /*#__PURE__*/React.createElement("button", {
     onClick: () => window.open(CARLISTPRICE_URL, "_blank"),
     style: { ...secondaryButtonStyle, marginTop: 4 }
-  }, /*#__PURE__*/React.createElement(Icon, { name: "externalLink", size: 13, className: "" }), "בדיקת שווי מדויק במחירון העם (משרד התחבורה)")), /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement(Icon, { name: "externalLink", size: 13, className: "" }), "בדיקת שווי מדויק במחירון העם (משרד התחבורה)"), /*#__PURE__*/React.createElement("p", {
     style: { fontSize: 11, color: "#52525b", margin: 0 }
-  }, "הנתונים ממאגר המידע הפתוח של משרד התחבורה. לבדיקת שווי כספי מדויק (מבוסס עסקאות אמת, חינם) יש להשתמש בפרטים האלה במחירון העם של משרד התחבורה."));
+  }, "הנתונים ממאגר המידע הפתוח של משרד התחבורה. לבדיקת שווי כספי מדויק (מבוסס עסקאות אמת, חינם) אפשר להשתמש בפרטים האלה במחירון העם של משרד התחבורה.")));
 }
 function VehicleSwitcher({
   vehicles,
